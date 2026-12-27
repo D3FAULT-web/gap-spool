@@ -1,0 +1,33 @@
+name: Gap Spool CI
+on:
+  push:
+    branches: [main]
+    paths: ['**', '.github/workflows/ci.yml']
+  pull_request:
+    branches: [main]
+    paths: ['**', '.github/workflows/ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor == github.repository_owner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: -r requirements.txt
+      - run: python -m pytest -q
+      - run: python render_visuals.py
+      - run: python verify.py
+      - run: docker compose up --build --wait --wait-timeout 90
+      - run: |
+          curl -fsS http://127.0.0.1:8000/ | grep 'Audit coverage'
+          curl -fsS -X POST -H 'HX-Request: true' http://127.0.0.1:8000/run/simulate | grep 'data-unique="900000"'
+      - if: always()
+        run: docker compose down

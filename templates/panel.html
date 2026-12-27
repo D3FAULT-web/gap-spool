@@ -1,0 +1,9 @@
+<p class="font-mono mb-4">{{ s.status }} · {{ s.mode|default('No input') }} · {{ "{:,}".format(s.rows) }} rows</p>
+{% if s.status == 'Complete' %}
+<div class="grid gap-3 sm:grid-cols-3" data-unique="{{s.unique}}" data-missing="{{s.missing}}">
+{% for label in ['unique','missing','duplicates'] %}<article>{{label|capitalize}}<strong>{{ "{:,}".format(s[label]) }}</strong></article>{% endfor %}
+</div>
+<h2 class="mt-6 text-teal-300">Missing ranges · window {{s.first}}–{{s.last}}</h2>
+<p class="font-mono break-words">{% for a,b in s.gaps %}{{a}}{% if a!=b %}–{{b}}{% endif %} {% else %}None{% endfor %}</p>
+{% if s.truncated %}<p>Only the first 16 ranges are shown. Totals include every gap.</p>{% endif %}
+{% elif s.status == 'Rejected' %}Check file access, sequence formatting and window bounds.{% endif %}

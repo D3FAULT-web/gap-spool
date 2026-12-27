@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gap Spool · Audit coverage</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>body{background:#07131e;color:#e8f6ff;font:16px system-ui}main{max-width:980px;margin:auto;padding:6vw 4vw}button,a{color:#52eac9}button{border:1px solid #319987;padding:12px;border-radius:8px}button:hover{background:#104142}button:disabled{opacity:.45}section{margin:26px 0}strong{display:block;font-size:clamp(20px,3vw,36px)}article{background:#102334;padding:20px;border-radius:12px}</style></head>
+<body><main>
+<p class="font-mono tracking-widest text-teal-300">GAP SPOOL / LOCAL REVIEW</p>
+<h1 class="text-4xl font-semibold mt-4">Audit coverage</h1>
+<p class="text-slate-400 my-4">One closed sequence window per run. Results are shared in memory.</p>
+<div id="controls" hx-target="#result" hx-disabled-elt="#controls button">
+<button hx-post="/run/simulate">Simulate 1 million IDs</button>
+{% if configured %}<button hx-post="/run/file">Read configured export</button>{% endif %}
+<a href="/api/status" class="ml-3">View JSON ↗</a></div>
+<section id="result" hx-get="/panel" hx-trigger="load, every 1s" aria-live="polite"></section>
+<div style="height:126px"><canvas id="chart" aria-label="Unique and missing IDs"></canvas></div>
+<p id="error" role="alert"></p>
+<script>
+let graph;
+document.addEventListener('htmx:responseError',e=>document.querySelector('#error').textContent=e.detail.xhr.status===409?'Another review is running.':'Review unavailable. Check configuration.');
+document.addEventListener('htmx:afterSwap',()=>{
+const p=document.querySelector('[data-unique]');
+if(graph)graph.destroy();
+graph=null;
+if(!p||!window.Chart)return;
+graph=new Chart(document.querySelector('#chart'),{type:'bar',data:{labels:['Coverage'],datasets:['Unique','Missing'].map((label,i)=>({label,data:[Number(i?p.dataset.missing:p.dataset.unique)],backgroundColor:i?'#ffbe66':'#41ddc3'}))},options:{animation:false,indexAxis:'y',maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true}}}});
+});
+</script></main></body></html>
